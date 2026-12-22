@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <!-- スマートフォン・ノッチ・セーフエリア完全対応ビューポート -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <!-- ％や数字の電話番号誤リンク化を防止 -->
+    <meta name="format-detection" content="telephone=no">
+    <!-- ブラウザUI・ステータスバー配色 -->
+    <meta name="theme-color" content="#0d0b0a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>令和九年 謹賀新年 おみくじ</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- 厳粛な明朝体 (Shippori Mincho) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* =====================================================================
+           カラー・タイポグラフィ基本設計（漆黒・奉書和紙・臙脂・古金・墨）
+           ===================================================================== */
+        :root {
+            --sumi-bg-top: #1a1512;
+            --sumi-bg-bottom: #0d0b0a;
+            --sumi-text: #1c1916;
+            --washi-base: #f4efe4;
+            --washi-shade: #ebe2cf;
+            --shu-dark: #9e2a2b;
+            --shu-bright: #b52b27;
+            --gold: #c5a059;
+
+            /* セーフエリア変数（iOS / Android ノッチ・ホームバー対応） */
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            background-color: var(--sumi-bg-bottom);
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        body {
+            font-family: "Shippori Mincho", "Yu Mincho", "Hiragino Mincho ProN", serif;
+            background-color: var(--sumi-bg-bottom);
+            background-image:
+                radial-gradient(circle at 50% 10%, rgba(197, 160, 89, 0.12) 0%, rgba(13, 11, 10, 0) 58%),
+                linear-gradient(180deg, var(--sumi-bg-top) 0%, var(--sumi-bg-bottom) 100%);
+            background-attachment: fixed;
+            color: var(--washi-base);
+            margin: 0;
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        /* 縦書きユーティリティ（iOS Safari / Android Chrome 両対応） */
+        .vertical-text {
+            -webkit-writing-mode: vertical-rl;
+            writing-mode: vertical-rl;
+            -webkit-text-orientation: upright;
+            text-orientation: upright;
+            display: inline-block;
+        }
+
+        /* セーフエリア考慮レイアウトコンテナ */
+        .app-shell {
+            width: 100%;
+            max-width: 460px;
+            margin: 0 auto;
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding-top: max(14px, var(--safe-top));
+            padding-bottom: max(18px, var(--safe-bottom));
+            padding-left: max(14px, var(--safe-left));
+            padding-right: max(14px, var(--safe-right));
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* 奉書和紙の質感（微細な繊維ノイズを軽量CSSグラデーションで表現） */
+        .hosho-paper {
+            background-color: var(--washi-base);
+            color: var(--sumi-text);
+            background-image:
+                radial-gradient(rgba(158, 42, 43, 0.025) 1px, transparent 0),
+                radial-gradient(rgba(197, 160, 89, 0.03) 1px, transparent 0),
+                linear-gradient(180deg, var(--washi-base) 0%, var(--washi-shade) 100%);
+            background-size: 16px 16px, 23px 23px, 100% 100%;
+            background-position: 0 0, 8px 11px, 0 0;
+            box-shadow:
+                0 24px 48px -12px rgba(0, 0, 0, 0.8),
+                0 0 0 1px rgba(197, 160, 89, 0.45);
+        }
+
+        /* 格式高い二重朱枠 */
+        .shrine-frame {
+            border: 2px solid var(--shu-dark);
+            position: relative;
+        }
+        .shrine-frame::before {
+            content: '';
+            position: absolute;
+            inset: 4px;
+            border: 1px solid rgba(158, 42, 43, 0.42);
+            pointer-events: none;
+        }
+
+        /* 朱印風落款印 */
+        .hanko-seal {
+            border: 1.5px solid var(--shu-dark);
+            color: var(--shu-dark);
+            background: rgba(158, 42, 43, 0.05);
+            box-shadow: inset 0 0 0 1px rgba(158, 42, 43, 0.22);
+        }
+
+        /* 厳粛なボタン（最小タップ領域44px以上保証） */
+        .tap-target {
+            min-height: 44px;
+            touch-action: manipulation;
+            cursor: pointer;
+        }
+
+        .btn-shrine {
+            background: linear-gradient(180deg, var(--shu-bright) 0%, var(--shu-dark) 100%);
+            border: 1px solid rgba(197, 160, 89, 0.72);
+            box-shadow:
+                0 8px 22px rgba(0, 0, 0, 0.55),
+                inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            transition: transform 0.14s ease, filter 0.14s ease;
+        }
+        .btn-shrine:active {
+            transform: scale(0.985) translateY(1px);
+            filter: brightness(0.95);
+        }
+
+        .btn-sumi {
+            background: rgba(28, 25, 22, 0.94);
+            border: 1px solid rgba(197, 160, 89, 0.58);
+            transition: transform 0.14s ease, background-color 0.14s ease;
+        }
+        .btn-sumi:active {
+            transform: scale(0.985) translateY(1px);
+            background: rgba(42, 37, 32, 0.96);
+        }
+
+        /* 待機時の静かな揺らぎ */
+        @keyframes solemnFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+        .animate-solemn-float {
+            animation: solemnFloat 4.4s ease-in-out infinite;
+        }
+
+        /* 木製おみくじ筒を厳かに振るアニメーション */
+        @keyframes solemnShake {
+            0%   { transform: translate(0, 0) rotate(0deg); }
+            12%  { transform: translate(-4px, -9px) rotate(-5.5deg); }
+            25%  { transform: translate(4px, 4px) rotate(5.5deg); }
+            38%  { transform: translate(-5px, -11px) rotate(-6.5deg); }
+            52%  { transform: translate(5px, 4px) rotate(6.5deg); }
+            66%  { transform: translate(-3px, -7px) rotate(-4deg); }
+            80%  { transform: translate(2px, 3px) rotate(2deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+        .animate-solemn-shake {
+            animation: solemnShake 1.3s cubic-bezier(0.4, 0, 0.2, 1) both;
+        }
+
+        /* 竹籤（おみくじ棒）が静かに現れるアニメーション */
+        @keyframes stickEmerge {
+            0%   { transform: translate(-50%, 34px); opacity: 0; }
+            66%  { transform: translate(-50%, 34px); opacity: 0; }
+            100% { transform: translate(-50%, -18px); opacity: 1; }
+        }
+        .animate-stick-emerge {
+            animation: stickEmerge 1.4s ease-out forwards;
+        }
+
+        /* 奉書紙が厳かに展開されるアニメーション */
+        @keyframes scrollUnfurl {
+            0% {
+                opacity: 0;
+                transform: translateY(16px) scaleY(0.95);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scaleY(1);
+            }
+        }
+        .animate-scroll-unfurl {
+            transform-origin: top center;
+            animation: scrollUnfurl 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 大凶時の厳粛な微振動 */
+        @keyframes daikyoTremor {
+            0%, 100% { transform: translateX(0); }
+            15% { transform: translateX(-4px); }
+            30% { transform: translateX(4px); }
+            45% { transform: translateX(-3px); }
+            60% { transform: translateX(3px); }
+            75% { transform: translateX(-1px); }
+            90% { transform: translateX(1px); }
+        }
+        .animate-daikyo-tremor {
+            animation: daikyoTremor 0.65s ease-in-out both;
+        }
+
+        /* 大凶時の120%朱色ゲージ脈動強調 */
+        @keyframes ragePulse {
+            0%, 100% { filter: brightness(1); box-shadow: 0 0 0 rgba(181, 43, 39, 0); }
+            50% { filter: brightness(1.25); box-shadow: 0 0 12px rgba(181, 43, 39, 0.8); }
+        }
+        .rage-bar-fill {
+            transition: width 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .rage-bar-overflow {
+            animation: ragePulse 1.4s ease-in-out infinite;
+        }
+
+        /* 金粉演出キャンバス */
+        #goldDustCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        /* 縦書きタイトル・狭幅スマホ最適化 */
+        .title-vertical-main {
+            font-size: clamp(2rem, 10vw, 2.75rem);
+            line-height: 1.08;
+            letter-spacing: 0.24em;
+        }
+        .title-vertical-sub {
+            font-size: clamp(0.7rem, 2.8vw, 0.78rem);
+            letter-spacing: 0.34em;
+        }
+
+        /* 横画面（高さが低い端末）でも見切れず美しく収まる調整 */
+        @media (max-height: 560px) and (orientation: landscape) {
+            .top-hero-gap { margin-bottom: 0.75rem !important; }
+            .cylinder-stage { height: 9.5rem !important; margin-bottom: 0.75rem !important; }
+            .torii-mark svg { width: 84px; height: 42px; }
+        }
+
+        /* 動きを減らす設定を尊重 */
+        @media (prefers-reduced-motion: reduce) {
+            .animate-solemn-float,
+            .animate-solemn-shake,
+            .animate-stick-emerge,
+            .animate-scroll-unfurl,
+            .animate-daikyo-tremor,
+            .rage-bar-overflow {
+                animation: none !important;
+                transition: none !important;
+            }
+            html {
+                scroll-behavior: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 静かな金粉演出用キャンバス（pointer-events: none） -->
+    <canvas id="goldDustCanvas" aria-hidden="true"></canvas>
+
+    <!-- セーフエリア内レイアウト全体 -->
+    <div class="app-shell">
+
+        <!-- 上部ヘッダー（元号表記・中央揃え・完全無音） -->
+        <header class="w-full pt-1 pb-2 flex items-center justify-center">
+            <div class="text-[11px] tracking-[0.28em] text-[#c5a059] border-b border-[#c5a059]/45 pb-1">
+                令和九年 元旦
+            </div>
+        </header>
+
+        <!-- メインコンテンツ領域 -->
+        <main class="w-full flex-1 flex flex-col items-center justify-center py-2">
+
+            <!-- ==================== 1. 厳粛な初期画面 ==================== -->
+            <section id="topScreen" class="w-full flex flex-col items-center text-center">
+
+                <!-- 繊細な鳥居のSVGイラスト -->
+                <div class="torii-mark top-hero-gap mb-4 opacity-95" aria-hidden="true">
+                    <svg width="112" height="56" viewBox="0 0 112 56" fill="none">
+                        <path d="M8 12 Q56 17 104 12 L101 17 Q56 21 11 17 Z" fill="#9e2a2b"/>
+                        <rect x="16" y="18" width="80" height="3" fill="#c5a059" opacity="0.92"/>
+                        <rect x="20" y="29" width="72" height="3.5" fill="#9e2a2b"/>
+                        <rect x="52" y="19" width="8" height="12" fill="#c5a059"/>
+                        <rect x="30" y="20" width="5" height="34" fill="#9e2a2b"/>
+                        <rect x="77" y="20" width="5" height="34" fill="#9e2a2b"/>
+                    </svg>
+                </div>
+
+                <!-- 縦書きタイトル構成 -->
+                <div class="top-hero-gap flex items-start justify-center gap-5 sm:gap-6 mb-5 min-h-[168px]">
+                    <p class="vertical-text title-vertical-sub text-[#c5a059] pt-1">
+                        令和九年 謹賀新年
+                    </p>
+                    <h1 class="vertical-text title-vertical-main font-bold text-[#f4efe4]">
+                        おみくじ
+                    </h1>
+                    <p class="vertical-text title-vertical-sub text-[#c5a059]/80 pt-2">
+                        新春おみくじ
+                    </p>
+                </div>
+
+                <!-- 静謐な案内文 -->
+                <p class="top-hero-gap text-[12px] sm:text-[13px] tracking-[0.14em] text-[#ebe2cf]/85 leading-relaxed mb-6 max-w-[290px]">
+                    心を静め、背筋を正して<br>
+                    本年の運勢をお伺いください。
+                </p>
+
+                <!-- 木製おみくじ筒イラスト -->
+                <div class="cylinder-stage relative w-44 h-48 flex items-center justify-center mb-6">
+                    <div class="absolute w-36 h-36 rounded-full bg-[#c5a059]/10 blur-xl" aria-hidden="true"></div>
+
+                    <div id="cylinderWrapper" class="relative w-32 h-44 flex items-center justify-center animate-solemn-float">
+                        <!-- 飛び出す竹籤（おみくじ棒） -->
+                        <div id="omikujiStick" class="absolute -top-4 left-1/2 -translate-x-1/2 w-2.5 h-24 bg-gradient-to-b from-[#ebe2cf] to-[#c5a059] border border-[#6e5632] opacity-0 flex flex-col items-center pt-1 z-0" aria-hidden="true">
+                            <div class="w-full h-2 bg-[#9e2a2b]"></div>
+                        </div>
+
+                        <!-- 古木調の六角おみくじ筒 SVG -->
+                        <svg class="w-28 h-44 relative z-10 drop-shadow-[0_14px_22px_rgba(0,0,0,0.75)]" viewBox="0 0 140 210" fill="none" role="img" aria-label="おみくじ筒">
+                            <polygon points="35,28 70,14 105,28 105,40 70,54 35,40" fill="#5e4934" stroke="#241a11" stroke-width="1.8"/>
+                            <ellipse cx="70" cy="34" rx="9" ry="4.5" fill="#0d0b0a"/>
+                            <polygon points="35,40 52,48 52,186 35,174" fill="#463424" stroke="#1e150d" stroke-width="1.8"/>
+                            <polygon points="52,48 88,48 88,186 52,186" fill="#59432f" stroke="#1e150d" stroke-width="1.8"/>
+                            <polygon points="88,48 105,40 105,174 88,186" fill="#3a2b1d" stroke="#1e150d" stroke-width="1.8"/>
+                            <polygon points="36,56 52,63 88,63 104,56 104,63 88,70 52,70 36,63" fill="#9e2a2b"/>
+                            <polygon points="36,159 52,166 88,166 104,159 104,166 88,173 52,173 36,166" fill="#9e2a2b"/>
+                            <!-- 中央の奉書紙ラベル -->
+                            <rect x="58" y="80" width="24" height="72" fill="#f4efe4" stroke="#9e2a2b" stroke-width="1.2"/>
+                            <text x="70" y="96" text-anchor="middle" fill="#1c1916" font-size="12" font-weight="700" font-family="'Shippori Mincho', 'Yu Mincho', serif">お</text>
+                            <text x="70" y="112" text-anchor="middle" fill="#1c1916" font-size="12" font-weight="700" font-family="'Shippori Mincho', 'Yu Mincho', serif">み</text>
+                            <text x="70" y="128" text-anchor="middle" fill="#1c1916" font-size="12" font-weight="700" font-family="'Shippori Mincho', 'Yu Mincho', serif">く</text>
+                            <text x="70" y="144" text-anchor="middle" fill="#1c1916" font-size="12" font-weight="700" font-family="'Shippori Mincho', 'Yu Mincho', serif">じ</text>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- 抽選中メッセージ -->
+                <p id="drawingStatus" class="h-5 text-xs tracking-[0.26em] text-[#c5a059] mb-3 opacity-0 transition-opacity duration-300">
+                    おみくじを振っております……
+                </p>
+
+                <!-- おみくじを引くボタン -->
+                <button id="drawBtn" type="button"
+                    class="btn-shrine tap-target w-full max-w-[272px] py-3.5 px-6 text-[#f4efe4] font-semibold text-base tracking-[0.28em]">
+                    おみくじを引く
+                </button>
+            </section>
+
+            <!-- ==================== 2. 厳粛な結果画面（奉書和紙） ==================== -->
+            <section id="resultScreen" class="w-full hidden flex-col items-center">
+
+                <article id="omikujiCard" class="hosho-paper w-full p-2.5 sm:p-3.5 mb-5">
+                    <div class="shrine-frame px-3.5 py-5 sm:px-5 sm:py-6 flex flex-col items-center">
+
+                        <!-- 最上部：番号と謹製表記 -->
+                        <div class="w-full flex items-center justify-between text-[11px] tracking-[0.16em] text-[#5e5246] border-b border-[#9e2a2b]/30 pb-2 mb-4">
+                            <span>令和九年 新春おみくじ</span>
+                            <span id="resultNumberBadge" class="text-[#9e2a2b] font-semibold">第〇〇番</span>
+                        </div>
+
+                        <!-- 運勢ヘッダー（墨書大文字＋落款印） -->
+                        <div class="relative w-full flex items-center justify-center py-2 mb-3">
+                            <h2 id="fortuneTitle" class="text-[clamp(2.8rem,14vw,3.8rem)] font-extrabold tracking-[0.18em] pl-[0.18em] text-[#1c1916] leading-none">
+                                大吉
+                            </h2>
+                            <!-- 朱印風落款印 -->
+                            <div class="hanko-seal absolute right-0 sm:right-2 top-1/2 -translate-y-1/2 px-1 py-1 text-[9px] leading-tight font-bold vertical-text select-none">
+                                令和九年
+                            </div>
+                        </div>
+
+                        <!-- 必須5項目（細い罫線区切りで厳粛に配置） -->
+                        <div class="w-full border-t border-[#c5a059]/50 divide-y divide-[#c5a059]/45 text-[#1c1916] mt-2">
+
+                            <!-- ① 願い事 -->
+                            <div class="py-3.5 flex items-start gap-2.5">
+                                <span class="shrink-0 w-[4.2rem] text-[12px] font-bold tracking-[0.14em] text-[#9e2a2b] pt-0.5">
+                                    願い事
+                                </span>
+                                <p id="detailWish" class="text-[13px] sm:text-[14px] leading-[1.72] flex-1 break-words"></p>
+                            </div>
+
+                            <!-- ② 失せ物 -->
+                            <div class="py-3.5 flex items-start gap-2.5">
+                                <span class="shrink-0 w-[4.2rem] text-[12px] font-bold tracking-[0.14em] text-[#9e2a2b] pt-0.5">
+                                    失せ物
+                                </span>
+                                <p id="detailLost" class="text-[13px] sm:text-[14px] leading-[1.72] flex-1 break-words"></p>
+                            </div>
+
+                            <!-- ③ 旅行 -->
+                            <div class="py-3.5 flex items-start gap-2.5">
+                                <span class="shrink-0 w-[4.2rem] text-[12px] font-bold tracking-[0.14em] text-[#9e2a2b] pt-0.5">
+                                    旅　行
+                                </span>
+                                <p id="detailTravel" class="text-[13px] sm:text-[14px] leading-[1.72] flex-1 break-words"></p>
+                            </div>
+
+                            <!-- ④ 学習 -->
+                            <div class="py-3.5 flex items-start gap-2.5">
+                                <span class="shrink-0 w-[4.2rem] text-[12px] font-bold tracking-[0.14em] text-[#9e2a2b] pt-0.5">
+                                    学　習
+                                </span>
+                                <p id="detailStudy" class="text-[13px] sm:text-[14px] leading-[1.72] flex-1 break-words"></p>
+                            </div>
+
+                            <!-- ⑤ 三宅先生に激怒される確率 -->
+                            <div class="pt-4 pb-1">
+                                <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                                    <span class="text-[12px] font-bold tracking-[0.12em] text-[#9e2a2b]">
+                                        三宅先生に激怒される確率
+                                    </span>
+                                    <span id="detailMiyakePct" class="text-[clamp(1.7rem,7.2vw,2.2rem)] font-extrabold tracking-wider text-[#9e2a2b] leading-none">
+                                        0.03%
+                                    </span>
+                                </div>
+                                <!-- 朱色の温度感ゲージ（120%大凶は100%枠を振り切り＋脈動演出） -->
+                                <div class="w-full h-2.5 bg-[#e3dac5] border border-[#c5a059]/50 overflow-hidden mb-2.5">
+                                    <div id="miyakeGaugeBar" class="rage-bar-fill h-full bg-gradient-to-r from-[#c5a059] via-[#b52b27] to-[#6e1212]" style="width: 0%;"></div>
+                                </div>
+                                <p id="detailMiyakeNote" class="text-[12.5px] sm:text-[13px] leading-[1.68] text-[#2e2721] break-words"></p>
+                            </div>
+
+                        </div>
+
+                        <!-- 結びの言葉・落款 -->
+                        <div class="w-full mt-5 pt-3 border-t border-[#9e2a2b]/25 flex items-center justify-between gap-2">
+                            <span class="text-[10px] tracking-[0.18em] text-[#6f6254]">
+                                謹んで新春のお慶びを申し上げます
+                            </span>
+                            <span class="hanko-seal shrink-0 px-1.5 py-0.5 text-[9px] font-bold tracking-[0.12em]">
+                                未
+                            </span>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 下部操作ボタン群 -->
+                <div class="w-full flex flex-col gap-2.5">
+                    <div class="w-full flex flex-col sm:flex-row gap-2.5">
+                        <button id="copyResultBtn" type="button"
+                            class="btn-sumi tap-target flex-1 py-3 px-4 text-[#f4efe4] text-[13px] tracking-[0.18em]">
+                            結果を書き写す
+                        </button>
+                        <button id="retryBtn" type="button"
+                            class="btn-shrine tap-target flex-1 py-3 px-4 text-[#f4efe4] text-[13px] font-semibold tracking-[0.18em]">
+                            もう一度引く
+                        </button>
+                    </div>
+                    <!-- Web Share API 対応端末のみ表示される共有ボタン -->
+                    <button id="shareResultBtn" type="button"
+                        class="hidden tap-target w-full py-2.5 px-4 border border-[#c5a059]/45 text-[#c5a059] text-[12px] tracking-[0.2em] hover:bg-[#c5a059]/10 transition">
+                        この結果を共有する
+                    </button>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- 静謐なフッター（設定ボタン・裏ボタンなし） -->
+        <footer class="w-full pt-4 pb-1 flex items-center justify-center text-[11px] text-[#948674]">
+            <span class="tracking-[0.22em]">令和九年 謹製</span>
+        </footer>
+
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" role="status" aria-live="polite"
+        class="fixed left-1/2 -translate-x-1/2 z-50 hidden px-5 py-2.5 bg-[#f4efe4] text-[#1c1916] border border-[#9e2a2b] text-[12px] tracking-[0.14em] shadow-2xl whitespace-nowrap"
+        style="bottom: calc(20px + var(--safe-bottom));">
+        おみくじの結果を書き写しました
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. 全8種の厳粛かつシュールなおみくじデータ（すべて均等1/8で選出）
+           ========================================================================= */
+        const FORTUNES = [
+            {
+                id: 'daikichi',
+                name: '大吉',
+                titleColor: '#9e2a2b',
+                wish: 'ほぼ叶う。ただし欲をかいて「もう一つ」と唱えた瞬間、受付終了となる。',
+                lost: '忘れた頃に冷蔵庫の奥から出てくる。しかもなぜか少し冷えている。',
+                travel: '北も南も吉。ただし集合時間に五分遅れた瞬間に雲行きが変わる。',
+                study: '教科書を開くだけで要点が目に飛び込む。ただし閉じれば三秒で霧散す。',
+                miyakePct: '0.03%',
+                miyakeGauge: 3,
+                miyakeNote: 'ほぼ無風。されど目が合った折の会釈が浅ければ変動あり。'
+            },
+            {
+                id: 'chukichi',
+                name: '中吉',
+                titleColor: '#1c1916',
+                wish: '静かに願えば叶う。声に出すと隣の人に先を越される恐れあり。',
+                lost: '机の下にあらず、探していた右手の中にあると知るべし。',
+                travel: '吉。お土産は自分用を先に買うと後悔なし。配布用は売り切れる気配。',
+                study: '昨日覚えたはずの公式が、本番の三問目だけ旅に出る。落ち着いて呼ぶべし。',
+                miyakePct: '12%',
+                miyakeGauge: 12,
+                miyakeNote: '概ね穏やかなれど、提出期限の三時間前より空気が冷え込む兆し。'
+            },
+            {
+                id: 'shokichi',
+                name: '小吉',
+                titleColor: '#1c1916',
+                wish: '半分ほど叶う。残りの半分は「自分でどうにかせよ」とのお告げなり。',
+                lost: '片方だけ見つかる。もう片方は来世での再会を待つか、諦めて買うべし。',
+                travel: '小吉。乗り換えは順調なれど、目的地で充電が残り四％になる予感。',
+                study: '赤シートで隠した箇所は完璧なれど、隠していない太字でつまずく。',
+                miyakePct: '28%',
+                miyakeGauge: 28,
+                miyakeNote: '静かなる圧あり。廊下でのすれ違いざま、挨拶の声量を二割増しにすべし。'
+            },
+            {
+                id: 'kichi',
+                name: '吉',
+                titleColor: '#1c1916',
+                wish: '焦らず待てば叶う。ただし待っている間に少しどうでもよくなる。',
+                lost: '出ることは出るが、絶対に今探している場所とは真逆の鞄から出現す。',
+                travel: '道中は良し。写真だけやたら多くなり、肝心の景色を肉眼で見忘れる。',
+                study: 'やる気は満ちる。ただし机を整え始めた時点で今日の全力を出し切る。',
+                miyakePct: '41%',
+                miyakeGauge: 41,
+                miyakeNote: '油断大敵。「まあ大丈夫でしょ」と口にした瞬間、背後に気配立つ。'
+            },
+            {
+                id: 'suekichi',
+                name: '末吉',
+                titleColor: '#1c1916',
+                wish: '今はまだ芽が出ぬ。水を与えすぎると腐るため、そっと見守るが上策。',
+                lost: '見つかれば幸い。見つからぬ時は「部屋が広くなった」と解釈すべし。',
+                travel: '迷いやすし。地図を見るふりをして結局は勘で歩き、妙な商店街に出る。',
+                study: 'ノートは美術館のごとく美しいが、見返した瞬間まるで他人の筆跡に思える。',
+                miyakePct: '57%',
+                miyakeGauge: 57,
+                miyakeNote: '雲行きやや怪し。机上を整え、先に目を伏せてやり過ごすのが上策。'
+            },
+            {
+                id: 'futsu',
+                name: '普通',
+                titleColor: '#3a3530',
+                wish: '叶いもせず、破れもせず。願ったこと自体を三日ほどで忘れる穏やかな運勢。',
+                lost: '探せば見つかり、探さねばそのまま。つまり至って平穏なり。',
+                travel: '電車は定刻通り、天気も晴れ時々曇り。土産話を盛る余地が皆無である。',
+                study: '得意科目は伸びず、苦手科目も落ちず。ただ静かに頁をめくる一日なり。',
+                miyakePct: '50%',
+                miyakeGauge: 50,
+                miyakeNote: '五分と五分。良くも悪くも印象に残らず、ただ黙って頷けば無事通過せむ。'
+            },
+            {
+                id: 'kyo',
+                name: '凶',
+                titleColor: '#1c1916',
+                wish: '今日は控えよ。どうしてもと言うなら、二度寝してから願い直すべし。',
+                lost: '諦めが肝心。代わりに見たくもなかった三年前のテストが発掘される。',
+                travel: '逆方向の電車に乗る兆しあり。降りた駅の風景を旅の醍醐味と受け入れよ。',
+                study: '消しゴムばかり減り、解答欄は清らかな白紙を保つ。まずは鉛筆を持て。',
+                miyakePct: '84%',
+                miyakeGauge: 84,
+                miyakeNote: '風雲急を告ぐ。言い訳を一つ重ねるごとに倍増すゆえ、潔く平謝りせよ。'
+            },
+            {
+                id: 'daikyo',
+                name: '大凶',
+                titleColor: '#9e2a2b',
+                wish: '願った瞬間に反動が来る恐れあり。本日は呼吸ができたことに感謝すべし。',
+                lost: '物を失うどころか、本来そこにあったはずの「記憶」と「やる気」まで消えゆく。',
+                travel: '一歩外に出れば向かい風。傘をさせば強風で裏返る。こたつこそ最良の目的地。',
+                study: '開いた頁が昨日と全く同じなり。睡魔という名の強敵に三連敗の気配濃厚。',
+                miyakePct: '120%',
+                miyakeGauge: 100,
+                miyakeOverflow: true,
+                miyakeNote: '最早、物理法則を超えて怒りの気配満つ。視界に入らず静かに息を潜めるべし。'
+            }
+        ];
+
+        /* =========================================================================
+           2. 偏りのない完全ランダム整数生成（crypto.getRandomValues + 棄却サンプリング）
+           ========================================================================= */
+        function getFairRandomInt(maxExclusive) {
+            if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+                const maxUint32 = 0x100000000;
+                const limit = maxUint32 - (maxUint32 % maxExclusive);
+                const buf = new Uint32Array(1);
+                let value = 0;
+                do {
+                    window.crypto.getRandomValues(buf);
+                    value = buf[0];
+                } while (value >= limit);
+                return value % maxExclusive;
+            }
+            return Math.floor(Math.random() * maxExclusive);
+        }
+
+        function pickRandomFortune() {
+            return FORTUNES[getFairRandomInt(FORTUNES.length)];
+        }
+
+        /* =========================================================================
+           3. 状態管理・DOM要素取得
+           ========================================================================= */
+        let isDrawing = false;
+        let currentResult = null;
+
+        const topScreen = document.getElementById('topScreen');
+        const resultScreen = document.getElementById('resultScreen');
+        const cylinderWrapper = document.getElementById('cylinderWrapper');
+        const omikujiStick = document.getElementById('omikujiStick');
+        const drawingStatus = document.getElementById('drawingStatus');
+        const drawBtn = document.getElementById('drawBtn');
+        const retryBtn = document.getElementById('retryBtn');
+        const copyResultBtn = document.getElementById('copyResultBtn');
+        const shareResultBtn = document.getElementById('shareResultBtn');
+        const toastEl = document.getElementById('toast');
+
+        const omikujiCard = document.getElementById('omikujiCard');
+        const resultNumberBadge = document.getElementById('resultNumberBadge');
+        const fortuneTitle = document.getElementById('fortuneTitle');
+        const detailWish = document.getElementById('detailWish');
+        const detailLost = document.getElementById('detailLost');
+        const detailTravel = document.getElementById('detailTravel');
+        const detailStudy = document.getElementById('detailStudy');
+        const detailMiyakePct = document.getElementById('detailMiyakePct');
+        const miyakeGaugeBar = document.getElementById('miyakeGaugeBar');
+        const detailMiyakeNote = document.getElementById('detailMiyakeNote');
+
+        /* Web Share API 対応端末のみ共有ボタンを表示 */
+        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+            shareResultBtn.classList.remove('hidden');
+        }
+
+        /* =========================================================================
+           4. 控えめ・省電力な金粉アニメーション（Canvas）
+           ========================================================================= */
+        const canvas = document.getElementById('goldDustCanvas');
+        const ctx = canvas.getContext('2d');
+        const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let dustParticles = [];
+        let animId = null;
+
+        function resizeCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.floor(window.innerWidth * dpr);
+            canvas.height = Math.floor(window.innerHeight * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas, { passive: true });
+        resizeCanvas();
+
+        function stopGoldDust() {
+            if (animId) {
+                cancelAnimationFrame(animId);
+                animId = null;
+            }
+            dustParticles = [];
+            ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        }
+
+        function launchGoldDust(count, rgbColor) {
+            if (prefersReducedMotion || document.hidden) return;
+            stopGoldDust();
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            for (let i = 0; i < count; i++) {
+                dustParticles.push({
+                    x: Math.random() * w,
+                    y: -10 - Math.random() * h * 0.35,
+                    r: 1.0 + Math.random() * 1.5,
+                    vx: (Math.random() - 0.5) * 0.38,
+                    vy: 0.45 + Math.random() * 0.65,
+                    alpha: 0.25 + Math.random() * 0.48,
+                    fade: 0.0024 + Math.random() * 0.002,
+                    color: rgbColor
+                });
+            }
+            animateGoldDust();
+        }
+
+        function animateGoldDust() {
+            if (document.hidden) {
+                stopGoldDust();
+                return;
+            }
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            ctx.clearRect(0, 0, w, h);
+            let alive = 0;
+            for (const p of dustParticles) {
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.y > h * 0.5) p.alpha -= p.fade;
+                if (p.alpha > 0.01 && p.y < h + 10) {
+                    alive++;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(${p.color}, ${Math.max(0, p.alpha)})`;
+                    ctx.fill();
+                }
+            }
+            if (alive > 0) {
+                animId = requestAnimationFrame(animateGoldDust);
+            } else {
+                stopGoldDust();
+            }
+        }
+
+        /* タブ非表示時はアニメーションを停止 */
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) stopGoldDust();
+        });
+
+        /* =========================================================================
+           5. 抽選・結果表示ロジック
+           ========================================================================= */
+        function buildResultText() {
+            if (!currentResult) return '';
+            const { fortune, num } = currentResult;
+            return [
+                `【令和九年 新春おみくじ 第${String(num).padStart(2, '0')}番】`,
+                `運勢：${fortune.name}`,
+                ``,
+                `・願い事：${fortune.wish}`,
+                `・失せ物：${fortune.lost}`,
+                `・旅行：${fortune.travel}`,
+                `・学習：${fortune.study}`,
+                `・三宅先生に激怒される確率：${fortune.miyakePct}（${fortune.miyakeNote}）`
+            ].join('\n');
+        }
+
+        function showResult(fortune) {
+            const num = getFairRandomInt(99) + 1;
+            currentResult = { fortune, num };
+
+            resultNumberBadge.textContent = `第${String(num).padStart(2, '0')}番`;
+            fortuneTitle.textContent = fortune.name;
+            fortuneTitle.style.color = fortune.titleColor;
+
+            detailWish.textContent = fortune.wish;
+            detailLost.textContent = fortune.lost;
+            detailTravel.textContent = fortune.travel;
+            detailStudy.textContent = fortune.study;
+            detailMiyakePct.textContent = fortune.miyakePct;
+            detailMiyakeNote.textContent = fortune.miyakeNote;
+
+            // 激怒ゲージ（120%大凶時は100%枠を振り切り＋脈動強調）
+            miyakeGaugeBar.classList.remove('rage-bar-overflow');
+            miyakeGaugeBar.style.width = '0%';
+            setTimeout(() => {
+                miyakeGaugeBar.style.width = `${Math.min(100, fortune.miyakeGauge)}%`;
+                if (fortune.miyakeOverflow) {
+                    miyakeGaugeBar.classList.add('rage-bar-overflow');
+                }
+            }, 110);
+
+            // 展開アニメーション（大凶時は厳粛な微振動を付加）
+            omikujiCard.classList.remove('animate-scroll-unfurl', 'animate-daikyo-tremor');
+            void omikujiCard.offsetWidth;
+            omikujiCard.classList.add('animate-scroll-unfurl');
+            if (fortune.id === 'daikyo' && !prefersReducedMotion) {
+                setTimeout(() => {
+                    omikujiCard.classList.add('animate-daikyo-tremor');
+                }, 760);
+            }
+
+            topScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            resultScreen.classList.add('flex');
+
+            // 運勢に応じた控えめな金粉演出
+            if (fortune.id === 'daikyo') {
+                launchGoldDust(22, '181, 43, 39');
+            } else if (fortune.id === 'futsu') {
+                launchGoldDust(14, '168, 160, 145');
+            } else if (fortune.id === 'daikichi') {
+                launchGoldDust(32, '197, 160, 89');
+            } else {
+                launchGoldDust(20, '197, 160, 89');
+            }
+
+            window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+        }
+
+        function startDrawSequence() {
+            if (isDrawing) return;
+            isDrawing = true;
+            drawBtn.disabled = true;
+            drawBtn.classList.add('opacity-70');
+
+            if (prefersReducedMotion) {
+                showResult(pickRandomFortune());
+                drawBtn.disabled = false;
+                drawBtn.classList.remove('opacity-70');
+                isDrawing = false;
+                return;
+            }
+
+            cylinderWrapper.classList.remove('animate-solemn-float');
+            cylinderWrapper.classList.add('animate-solemn-shake');
+            omikujiStick.classList.remove('animate-stick-emerge');
+            void omikujiStick.offsetWidth;
+            omikujiStick.classList.add('animate-stick-emerge');
+            drawingStatus.classList.remove('opacity-0');
+
+            setTimeout(() => {
+                showResult(pickRandomFortune());
+
+                cylinderWrapper.classList.remove('animate-solemn-shake');
+                cylinderWrapper.classList.add('animate-solemn-float');
+                omikujiStick.classList.remove('animate-stick-emerge');
+                drawingStatus.classList.add('opacity-0');
+                drawBtn.disabled = false;
+                drawBtn.classList.remove('opacity-70');
+                isDrawing = false;
+            }, 1400);
+        }
+
+        function resetToTop() {
+            stopGoldDust();
+            resultScreen.classList.add('hidden');
+            resultScreen.classList.remove('flex');
+            topScreen.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+        }
+
+        /* =========================================================================
+           6. 結果コピー（Clipboard API + WebViewフォールバック）& Web Share
+           ========================================================================= */
+        let toastTimer = null;
+        function showToast(msg) {
+            toastEl.textContent = msg;
+            toastEl.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2400);
+        }
+
+        function fallbackCopy(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '-9999px';
+            ta.style.left = '-9999px';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            ta.setSelectionRange(0, text.length);
+            let ok = false;
+            try {
+                ok = document.execCommand('copy');
+            } catch (e) {
+                ok = false;
+            }
+            document.body.removeChild(ta);
+            showToast(ok ? 'おみくじの結果を書き写しました' : '書き写しに失敗いたしました');
+        }
+
+        function copyCurrentResult() {
+            const text = buildResultText();
+            if (!text) return;
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(text)
+                    .then(() => showToast('おみくじの結果を書き写しました'))
+                    .catch(() => fallbackCopy(text));
+            } else {
+                fallbackCopy(text);
+            }
+        }
+
+        function shareCurrentResult() {
+            const text = buildResultText();
+            if (!text || !navigator.share) return;
+            navigator.share({
+                title: '令和九年 謹賀新年 おみくじ',
+                text: text
+            }).catch(() => {
+                // ユーザーキャンセル時は何もしない
+            });
+        }
+
+        /* =========================================================================
+           7. イベント登録
+           ========================================================================= */
+        drawBtn.addEventListener('click', startDrawSequence);
+        retryBtn.addEventListener('click', resetToTop);
+        copyResultBtn.addEventListener('click', copyCurrentResult);
+        shareResultBtn.addEventListener('click', shareCurrentResult);
+    </script>
+</body>
+</html>
